@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>قياس الهالة الطاقية – محمد مُنوّر</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #c9a84c;
+  --gold-light: #f0d080;
+  --deep: #07040f;
+  --purple-mid: #2d1054;
+  --violet: #6b21a8;
+  --lavender: #c4b5fd;
+  --white-soft: #f0eaff;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--deep);
+  color: var(--white-soft);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+canvas#stars { position:fixed; inset:0; pointer-events:none; z-index:0; }
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background:
+    radial-gradient(ellipse at 15% 40%, rgba(107,33,168,.22) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 15%, rgba(45,16,84,.35) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 90%, rgba(201,168,76,.07) 0%, transparent 50%);
+  pointer-events:none; z-index:0;
+}
+.wrap { position:relative; z-index:1; max-width:720px; margin:0 auto; padding:36px 20px 100px; }
+
+/* Brand bar */
+.brand-bar {
+  display:flex; justify-content:space-between; align-items:center;
+  border-bottom:1px solid rgba(201,168,76,.2);
+  padding-bottom:14px; margin-bottom:48px;
+  font-size:12px; color:rgba(201,168,76,.7); letter-spacing:.04em;
+}
+.brand-bar .owner { font-weight:700; font-size:14px; color:var(--gold); }
+
+/* Header */
+.header { text-align:center; margin-bottom:52px; animation:fadeDown .9s ease both; }
+.orb { width:110px; height:110px; margin:0 auto 22px; position:relative; }
+.orb-inner {
+  position:absolute; inset:0; border-radius:50%;
+  background:radial-gradient(circle at 40% 38%, #f0d080 0%, #c9a84c 35%, rgba(107,33,168,.6) 70%, transparent 100%);
+  box-shadow:0 0 40px rgba(201,168,76,.5), 0 0 80px rgba(107,33,168,.3);
+  animation:breathe 4s ease-in-out infinite;
+}
+.orb-ring {
+  position:absolute; border-radius:50%;
+  border:1px solid rgba(201,168,76,.3);
+  animation:expand 4s ease-in-out infinite;
+}
+.orb-ring:nth-child(2){inset:-14px;animation-delay:.6s;}
+.orb-ring:nth-child(3){inset:-28px;animation-delay:1.2s;}
+.orb-ring:nth-child(4){inset:-44px;animation-delay:1.8s;}
+@keyframes breathe {
+  0%,100%{transform:scale(1);box-shadow:0 0 40px rgba(201,168,76,.5),0 0 80px rgba(107,33,168,.3);}
+  50%{transform:scale(1.06);box-shadow:0 0 60px rgba(201,168,76,.7),0 0 110px rgba(107,33,168,.5);}
+}
+@keyframes expand {
+  0%{opacity:.7;transform:scale(1);}
+  100%{opacity:0;transform:scale(1.6);}
+}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+.header h1 { font-family:'Amiri',serif; font-size:clamp(26px,5vw,38px); color:var(--gold-light); line-height:1.3; margin-bottom:10px; }
+.header p { font-size:15px; color:rgba(196,181,253,.75); max-width:480px; margin:0 auto; line-height:1.8; }
+
+/* Progress */
+.progress-wrap { margin-bottom:36px; }
+.progress-label { display:flex; justify-content:space-between; font-size:12px; color:rgba(201,168,76,.6); margin-bottom:8px; }
+.progress-track { height:4px; background:rgba(255,255,255,.07); border-radius:99px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--violet),var(--gold)); border-radius:99px; transition:width .5s ease; }
+
+/* Card */
+.card {
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(201,168,76,.15);
+  border-radius:20px; padding:32px 28px;
+  backdrop-filter:blur(12px); margin-bottom:24px;
+  animation:fadeUp .5s ease both;
+}
+.q-number { font-size:11px; letter-spacing:.1em; color:var(--gold); margin-bottom:14px; text-transform:uppercase; }
+.q-text { font-family:'Amiri',serif; font-size:clamp(17px,3vw,21px); line-height:1.7; margin-bottom:28px; color:var(--white-soft); }
+
+/* Options */
+.options { display:grid; gap:12px; }
+.option {
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(201,168,76,.12);
+  border-radius:12px; padding:14px 18px;
+  cursor:pointer; font-size:14px;
+  color:rgba(240,234,255,.8);
+  transition:all .25s; text-align:right; line-height:1.6;
+}
+.option:hover { background:rgba(201,168,76,.1); border-color:rgba(201,168,76,.4); color:var(--white-soft); transform:translateX(-4px); }
+.option.selected { background:rgba(107,33,168,.3); border-color:var(--gold); color:var(--gold-light); }
+
+/* Next btn */
+.btn-next {
+  width:100%; margin-top:20px; padding:16px;
+  border:none; border-radius:12px;
+  background:linear-gradient(135deg,var(--violet),#3b0764);
+  color:var(--gold-light); font-family:'Cairo',sans-serif;
+  font-size:15px; font-weight:700; cursor:pointer;
+  letter-spacing:.05em; transition:all .3s;
+  box-shadow:0 4px 24px rgba(107,33,168,.4); display:none;
+}
+.btn-next:hover { background:linear-gradient(135deg,#7c3aed,var(--violet)); box-shadow:0 6px 32px rgba(107,33,168,.6); transform:translateY(-2px); }
+.btn-next.show { display:block; }
+
+/* Result */
+#result-section { display:none; animation:fadeUp .8s ease both; }
+.res-orb {
+  width:150px; height:150px; border-radius:50%;
+  margin:0 auto 20px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:52px;
+  animation:breathe 3s ease-in-out infinite;
+}
+.score-label { font-family:'Amiri',serif; font-size:26px; color:var(--gold-light); text-align:center; margin-bottom:6px; }
+.score-sub { font-size:13px; color:rgba(196,181,253,.6); text-align:center; margin-bottom:36px; }
+
+.res-card {
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(201,168,76,.18);
+  border-radius:20px; padding:28px; margin-bottom:20px;
+}
+.res-card h3 { font-family:'Amiri',serif; font-size:20px; color:var(--gold); margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(201,168,76,.15); }
+.res-card p { font-size:14px; line-height:2; color:rgba(240,234,255,.8); }
+
+/* Dim bars */
+.dim-row { margin-bottom:14px; }
+.dim-label { font-size:13px; color:rgba(201,168,76,.8); margin-bottom:5px; display:flex; justify-content:space-between; }
+.dim-track { height:6px; background:rgba(255,255,255,.07); border-radius:99px; overflow:hidden; }
+.dim-fill { height:100%; border-radius:99px; transition:width 1.2s ease; }
+
+/* Tags */
+.tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.tag { background:rgba(107,33,168,.25); border:1px solid rgba(201,168,76,.2); border-radius:99px; padding:5px 14px; font-size:12px; color:var(--lavender); }
+
+/* WhatsApp */
+.wa-cta {
+  background:linear-gradient(135deg,rgba(37,211,102,.1),rgba(37,211,102,.04));
+  border:1px solid rgba(37,211,102,.3);
+  border-radius:20px; padding:30px; text-align:center; margin-top:12px;
+}
+.wa-cta h3 { font-family:'Amiri',serif; font-size:22px; color:#4ade80; margin-bottom:10px; }
+.wa-cta p { font-size:13px; color:rgba(240,234,255,.7); line-height:1.9; margin-bottom:22px; }
+.btn-wa {
+  display:inline-flex; align-items:center; gap:10px;
+  background:linear-gradient(135deg,#25d366,#128c3e);
+  color:#fff; text-decoration:none;
+  padding:14px 30px; border-radius:12px;
+  font-family:'Cairo',sans-serif; font-weight:700; font-size:15px;
+  box-shadow:0 4px 24px rgba(37,211,102,.35); transition:all .3s;
+}
+.btn-wa:hover { transform:translateY(-3px); box-shadow:0 8px 32px rgba(37,211,102,.5); }
+.btn-wa svg { width:22px; height:22px; flex-shrink:0; }
+
+/* Retry */
+.btn-retry {
+  display:block; width:100%; margin-top:16px; padding:13px;
+  background:transparent; border:1px solid rgba(201,168,76,.25);
+  border-radius:12px; color:rgba(201,168,76,.7);
+  font-family:'Cairo',sans-serif; font-size:14px; cursor:pointer; transition:all .3s;
+}
+.btn-retry:hover { border-color:var(--gold); color:var(--gold); }
+
+/* Footer */
+footer { text-align:center; margin-top:60px; font-size:11px; color:rgba(201,168,76,.35); letter-spacing:.06em; line-height:2.2; }
+footer span { color:rgba(201,168,76,.65); }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+
+  <!-- Brand bar -->
+  <div class="brand-bar">
+    <div class="owner">✦ محمد مُنوّر</div>
+    <div>تصميم وإعداد: <strong style="color:var(--gold)">محمد مُنوّر</strong></div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="orb">
+      <div class="orb-inner"></div>
+      <div class="orb-ring"></div>
+      <div class="orb-ring"></div>
+      <div class="orb-ring"></div>
+    </div>
+    <h1>قياس الهالة الطاقية</h1>
+    <p>أجب بصدق على الأسئلة التالية لتكتشف مدى قوة هالتك الطاقية ونقاوتها</p>
+  </div>
+
+  <!-- Quiz -->
+  <div id="quiz-section">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="q-counter">السؤال 1 من 12</span>
+        <span id="q-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="card" id="q-card">
+      <div class="q-number" id="q-num">✦ السؤال الأول</div>
+      <div class="q-text" id="q-txt"></div>
+      <div class="options" id="opts"></div>
+      <button class="btn-next" id="btn-next" onclick="nextQ()">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div id="result-section">
+    <div class="res-orb" id="res-orb"></div>
+    <div class="score-label" id="score-lbl"></div>
+    <div class="score-sub" id="score-sub"></div>
+
+    <div class="res-card">
+      <h3>📊 تفاصيل هالتك</h3>
+      <div id="dim-bars"></div>
+    </div>
+    <div class="res-card">
+      <h3>💡 تشخيص الهالة</h3>
+      <p id="diag"></p>
+    </div>
+    <div class="res-card">
+      <h3>🌿 توصيات لتنقية وتقوية هالتك</h3>
+      <p id="adv-txt"></p>
+      <div class="tags" id="adv-tags"></div>
+    </div>
+
+    <!-- WhatsApp CTA -->
+    <div class="wa-cta">
+      <h3>✨ انضم إلى مجتمع عيش النور الحقيقي</h3>
+      <p>
+        مجتمع حصري مع <strong style="color:#4ade80">محمد مُنوّر</strong> متخصص في الوعي الطاقي،<br>
+        تنقية الهالة، والنمو الروحي — انضم الآن وابدأ رحلتك
+      </p>
+      <a href="https://chat.whatsapp.com/K9HWlLwybjfH8MS6VKPW8A" target="_blank" class="btn-wa">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+        </svg>
+        انضم الآن — عيش النور الحقيقي
+      </a>
+    </div>
+
+    <button class="btn-retry" onclick="restart()">↺ أعد الاختبار من البداية</button>
+  </div>
+
+  <footer>
+    <div>برنامج قياس الهالة الطاقية</div>
+    <div>تصميم وإعداد: <span>محمد مُنوّر</span></div>
+    <div>جميع الحقوق محفوظة © 2025</div>
+  </footer>
+</div>
+
+<script>
+/* Stars */
+(function(){
+  const c=document.getElementById('stars'),ctx=c.getContext('2d');
+  let stars=[];
+  function resize(){c.width=innerWidth;c.height=innerHeight;}
+  function init(){stars=[];for(let i=0;i<180;i++)stars.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.2+.3,phase:Math.random()*Math.PI*2,speed:Math.random()*.007+.002});}
+  function draw(){ctx.clearRect(0,0,c.width,c.height);stars.forEach(s=>{s.phase+=s.speed;const a=(Math.sin(s.phase)+1)/2*.75+.05;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.fill();});requestAnimationFrame(draw);}
+  resize();init();draw();window.addEventListener('resize',()=>{resize();init();});
+})();
+
+/* Quiz data */
+const ARABIC_N=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر'];
+const questions=[
+  {text:"كيف تشعر بمستوى طاقتك بشكل عام خلال اليوم؟",dim:"power",options:[
+    {text:"طاقتي عالية ومتجددة باستمرار",score:4},
+    {text:"طاقتي جيدة في معظم الأوقات",score:3},
+    {text:"أشعر بالتعب أحياناً دون سبب واضح",score:2},
+    {text:"أشعر بالإرهاق والثقل في أغلب الأوقات",score:1}
+  ]},
+  {text:"هل تتأثر بمشاعر الآخرين وطاقاتهم بسهولة؟",dim:"purity",options:[
+    {text:"لا، هالتي محمية ومتوازنة",score:4},
+    {text:"أحياناً وأعود لتوازني سريعاً",score:3},
+    {text:"غالباً أتأثر وأحتاج وقتاً لأعود لنفسي",score:2},
+    {text:"نعم بشدة، أتشرب طاقات المحيطين بي",score:1}
+  ]},
+  {text:"كيف حال نومك وجودة استرخائك؟",dim:"power",options:[
+    {text:"أنام عميقاً وأستيقظ نشيطاً ومرتاحاً",score:4},
+    {text:"نومي جيد في الغالب",score:3},
+    {text:"نومي متقطع أو لا أشعر بالراحة بعد النوم",score:2},
+    {text:"أعاني من اضطرابات النوم وأحلام مزعجة",score:1}
+  ]},
+  {text:"ما مدى وضوح أفكارك وتركيزك الذهني؟",dim:"clarity",options:[
+    {text:"ذهني صافٍ وأفكاري واضحة جداً",score:4},
+    {text:"واضح في معظم الأحيان",score:3},
+    {text:"أعاني من ضبابية ذهنية أحياناً",score:2},
+    {text:"أفكاري مشتتة وأجد صعوبة في التركيز",score:1}
+  ]},
+  {text:"هل تشعر بأثر الأماكن والبيئات على طاقتك؟",dim:"sensitivity",options:[
+    {text:"أشعر بالطاقات وأستطيع حماية نفسي منها",score:4},
+    {text:"أحياناً وتأثيرها بسيط عليّ",score:3},
+    {text:"كثيراً وبعض الأماكن تستنزفني",score:2},
+    {text:"الأماكن والأشخاص يؤثرون عليّ كثيراً",score:1}
+  ]},
+  {text:"كيف علاقتك بمشاعرك السلبية (الغضب، الخوف، الحزن)؟",dim:"purity",options:[
+    {text:"أعالجها بهدوء وأطلقها دون أن تتراكم",score:4},
+    {text:"أتعامل معها نسبياً وبشكل جيد",score:3},
+    {text:"أحتاج وقتاً لمعالجتها وأحياناً تعلق بي",score:2},
+    {text:"مشاعر قديمة متراكمة تثقل كاهلي",score:1}
+  ]},
+  {text:"هل تمارس أي شكل من التأمل أو تنقية الطاقة؟",dim:"clarity",options:[
+    {text:"نعم، بشكل منتظم ويومي",score:4},
+    {text:"أحياناً عند الحاجة",score:3},
+    {text:"نادراً جداً",score:2},
+    {text:"لا أمارس شيئاً من ذلك",score:1}
+  ]},
+  {text:"ما مدى شعورك بالانسجام مع نفسك ومحيطك؟",dim:"harmony",options:[
+    {text:"منسجم تماماً وفي سلام داخلي عميق",score:4},
+    {text:"في انسجام عام مع بعض التوترات البسيطة",score:3},
+    {text:"أشعر بتناقض داخلي أحياناً",score:2},
+    {text:"أشعر بعدم الانتماء والاضطراب الداخلي",score:1}
+  ]},
+  {text:"هل يشعر الناس بجاذبية خاصة نحوك أو يميلون للتحدث إليك؟",dim:"power",options:[
+    {text:"نعم، كثيراً ودائماً",score:4},
+    {text:"أحياناً يُخبرونني بذلك",score:3},
+    {text:"نادراً ما يحدث ذلك",score:2},
+    {text:"لا، بل أشعر أن الناس يبتعدون",score:1}
+  ]},
+  {text:"كيف يتجاوب جسمك مع التغيرات الطاقية؟",dim:"sensitivity",options:[
+    {text:"أحس بالمشاعر بوضوح وأتعامل معها بوعي",score:4},
+    {text:"أحياناً يصلني شعور بالتغيير",score:3},
+    {text:"أحس بضيق جسدي أحياناً دون سبب واضح",score:2},
+    {text:"ألم جسدي متكرر أو أعراض غير مفسرة",score:1}
+  ]},
+  {text:"ما مدى إيمانك بقدرتك على التطور الروحي والطاقي؟",dim:"harmony",options:[
+    {text:"إيماني راسخ وأرى نتائجه في حياتي",score:4},
+    {text:"أؤمن ولكن ما زلت في البداية",score:3},
+    {text:"أتردد أحياناً في ذلك",score:2},
+    {text:"لا أؤمن كثيراً بهذه الأمور",score:1}
+  ]},
+  {text:"هل تشعر بامتنان وتواصل مع طاقة الكون والحياة؟",dim:"clarity",options:[
+    {text:"بعمق ودائماً، الكون يساندني",score:4},
+    {text:"في أغلب الأحيان نعم",score:3},
+    {text:"أحياناً فقط وعندما تسير الأمور بشكل جيد",score:2},
+    {text:"نادراً أو لا أشعر بذلك",score:1}
+  ]}
+];
+
+let cur=0,answers=[],sel=null;
+
+function renderQ(){
+  const q=questions[cur];
+  document.getElementById('q-counter').textContent=`السؤال ${cur+1} من ${questions.length}`;
+  const pct=Math.round((cur/questions.length)*100);
+  document.getElementById('q-pct').textContent=pct+'%';
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('q-num').textContent=`✦ السؤال ${ARABIC_N[cur]}`;
+  document.getElementById('q-txt').textContent=q.text;
+  const ol=document.getElementById('opts');
+  ol.innerHTML='';
+  q.options.forEach((o,i)=>{
+    const el=document.createElement('div');
+    el.className='option';
+    el.textContent=o.text;
+    el.onclick=()=>pick(i,el,o.score);
+    ol.appendChild(el);
+  });
+  sel=null;
+  document.getElementById('btn-next').classList.remove('show');
+  const card=document.getElementById('q-card');
+  card.style.animation='none';card.offsetHeight;card.style.animation='';
+}
+
+function pick(i,el,score){
+  document.querySelectorAll('.option').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  sel=score;
+  document.getElementById('btn-next').classList.add('show');
+}
+
+function nextQ(){
+  if(sel===null)return;
+  answers.push({score:sel,dim:questions[cur].dim});
+  cur++;
+  if(cur<questions.length)renderQ();
+  else showResult();
+}
+
+function showResult(){
+  document.getElementById('quiz-section').style.display='none';
+  const rs=document.getElementById('result-section');
+  rs.style.display='block';
+
+  const total=answers.reduce((s,a)=>s+a.score,0);
+  const max=questions.length*4;
+  const pct=Math.round((total/max)*100);
+
+  // Dims
+  const dims={power:[],purity:[],clarity:[],sensitivity:[],harmony:[]};
+  answers.forEach(a=>{if(dims[a.dim])dims[a.dim].push(a.score);});
+  const ds={};
+  for(const d in dims){const arr=dims[d];ds[d]=arr.length?Math.round((arr.reduce((s,v)=>s+v,0)/(arr.length*4))*100):0;}
+
+  // Tier
+  let tier,emoji,orbBg;
+  if(pct>=85){tier='هالة ذهبية نقية';emoji='✨';orbBg='radial-gradient(circle at 40% 38%,#fff4a3,#f0d080 40%,#c9a84c 70%,transparent 100%)';}
+  else if(pct>=70){tier='هالة قوية ومتوهجة';emoji='🌟';orbBg='radial-gradient(circle at 40% 38%,#e0d4ff,#a78bfa 40%,#6b21a8 70%,transparent 100%)';}
+  else if(pct>=50){tier='هالة في طور التنقية';emoji='🌿';orbBg='radial-gradient(circle at 40% 38%,#d1fae5,#6ee7b7 40%,#059669 70%,transparent 100%)';}
+  else{tier='هالة تحتاج للتطهير';emoji='🌫️';orbBg='radial-gradient(circle at 40% 38%,#e2e8f0,#94a3b8 40%,#475569 70%,transparent 100%)';}
+
+  const orb=document.getElementById('res-orb');
+  orb.style.cssText=`width:150px;height:150px;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:52px;background:${orbBg};box-shadow:0 0 60px rgba(201,168,76,.5),0 0 120px rgba(107,33,168,.3);animation:breathe 3s ease-in-out infinite;`;
+  orb.textContent=emoji;
+  document.getElementById('score-lbl').textContent=`${tier} — ${pct}%`;
+  document.getElementById('score-sub').textContent=`مجموع نقاطك: ${total} من ${max}`;
+
+  // Dim bars
+  const dNames={power:'قوة الطاقة',purity:'نقاء الهالة',clarity:'الوضوح الذهني',sensitivity:'الحساسية الطاقية',harmony:'الانسجام الداخلي'};
+  const dColors={power:'#f0d080',purity:'#a78bfa',clarity:'#6ee7b7',sensitivity:'#f9a8d4',harmony:'#7dd3fc'};
+  document.getElementById('dim-bars').innerHTML=Object.keys(ds).map(d=>`
+    <div class="dim-row">
+      <div class="dim-label"><span>${dNames[d]}</span><span>${ds[d]}%</span></div>
+      <div class="dim-track"><div class="dim-fill" style="width:0%;background:${dColors[d]}" data-w="${ds[d]}%"></div></div>
+    </div>`).join('');
+  setTimeout(()=>document.querySelectorAll('.dim-fill').forEach(el=>el.style.width=el.dataset.w),100);
+
+  // Diagnosis
+  const diagMap=['هالتك في حالة استثنائية! تتمتع بطاقة نظيفة ومتدفقة وأنت على وعي عالٍ بمحيطك الطاقي. محبة الكون تتدفق من خلالك وأنت مصدر إلهام للمحيطين بك.','هالتك قوية وجميلة! مع ذلك هناك بعض الطبقات تحتاج إلى تنقية. أنت في مرحلة نمو طاقي جيدة وبالممارسة المنتظمة ستصل إلى مستويات عالية من النقاء.','هالتك في طور التطهير. هناك طاقات قديمة ومشاعر متراكمة تحتاج إلى تنظيف. البشرى أنك في المسار الصحيح وتحتاج ممارسة منتظمة للتأمل.','هالتك تمر بمرحلة صعبة وتحتاج إلى اهتمام خاص. الطاقات السلبية تؤثر على حياتك. مع الممارسة الصحيحة والتوجه الروحي ستتحول هالتك تدريجياً.'];
+  const advMap=['واصل ممارسة التأمل اليومي وشارك طاقتك الإيجابية مع الآخرين. ساعد من حولك في رحلتهم الطاقية وكن مرجعاً للنور في محيطك.','زيادة جلسات التأمل اليومي، ممارسة تقنيات الحماية الطاقية، والتعامل مع البيئات السلبية بوعي. التنفس الواعي والتأمل على الطاقة الذهبية سيسرع نموك.','ابدأ بتنقية هالتك عبر التأمل اليومي لـ20 دقيقة، والاستحمام بماء ملح البحر، وقضاء وقت في الطبيعة. تجنب المستنزفين للطاقة وركز على الامتنان.','ابدأ فوراً بجلسات يومية من التأمل البسيط، التنفس العميق، وملح الهيمالايا. انتبه للأفكار السلبية واستبدلها بأفكار إيجابية. ابتعد عن المصارين الطاقيين.'];
+  const tagsMap=[['تأمل متقدم','مشاركة الطاقة','قيادة روحية','حماية الهالة'],['تأمل يومي','تنفس واعٍ','حماية طاقية','الطاقة الذهبية'],['تأمل 20 دقيقة','ملح البحر','وقت في الطبيعة','الامتنان'],['تأمل عاجل','تنفس عميق','ملح الهيمالايا','أفكار إيجابية']];
+  const idx=pct>=85?0:pct>=70?1:pct>=50?2:3;
+  document.getElementById('diag').textContent=diagMap[idx];
+  document.getElementById('adv-txt').textContent=advMap[idx];
+  document.getElementById('adv-tags').innerHTML=tagsMap[idx].map(t=>`<span class="tag">${t}</span>`).join('');
+}
+
+function restart(){
+  cur=0;answers=[];sel=null;
+  document.getElementById('result-section').style.display='none';
+  document.getElementById('quiz-section').style.display='block';
+  renderQ();
+}
+
+renderQ();
+</script>
+</body>
+</html>
